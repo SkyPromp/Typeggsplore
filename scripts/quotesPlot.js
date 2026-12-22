@@ -44,7 +44,7 @@ export default async function quotesPlot() {
     options: {
       responsive: true,
       animation: false,
-      onClick: (event, elements, chart) => {
+      onClick: (event, _, chart) => {
         const points = chart.getElementsAtEventForMode(event, 'nearest', { intersect: true }, true);
         if (!points.length) return;
 
