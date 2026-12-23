@@ -2,20 +2,36 @@ export async function* getQuotes() {
   const perPage = 1000;
   let page = 1;
   let pagesAmount = 1;
+  let promises = new Set();
+
+  let uri = `https://api.typegg.io/v1/quotes?perPage=${perPage}&status=any&page=${page++}`;
+  let response = await fetch(uri)
+
+  if (!response.ok) throw new Error(`Response status: ${response.status}`);
+
+  let data = await response.json();
+
+  pagesAmount = data.totalPages;
 
   while (page <= pagesAmount) {
-    let uri = `https://api.typegg.io/v1/quotes?perPage=${perPage}&status=any&page=${page}`;
+    let uri = `https://api.typegg.io/v1/quotes?perPage=${perPage}&status=any&page=${page++}`;
+    let promise;
 
-    let response = await fetch(uri);
+    promise = fetch(uri).then(async response => {
+      if (!response.ok) throw new Error(`Response status: ${response.status}`);
 
-    if (!response.ok) {
-      throw new Error(`Response status: ${response.status}`);
-    }
+      return { promise, data: await response.json() };
+    });
 
-    const data = await response.json();
+    promises.add(promise);
+  }
 
-    pagesAmount = data.totalPages;
-    page++;
+  yield data.quotes;
+
+  while (promises.size) {
+    const { promise, data } = await Promise.race(promises);
+    promises.delete(promise);
     yield data.quotes
   }
 }
+

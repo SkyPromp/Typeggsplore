@@ -100,12 +100,9 @@ export default async function quotesPlot() {
 
   const chart = new Chart(document.getElementById("scatter"), config);
 
-  const quotesGenerator = getQuotes();
-
-  let quotes;
-  while (!(quotes = await quotesGenerator.next()).done) {
-    chart.data.datasets[0].data.push(...quotes.value.filter(quote => quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote})));
-    chart.data.datasets[1].data.push(...quotes.value.filter(quote => !quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote})));
+  for await (const quotes of getQuotes()) {
+    chart.data.datasets[0].data.push(...quotes.filter(quote => quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote})));
+    chart.data.datasets[1].data.push(...quotes.filter(quote => !quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote})));
 
     chart.update();
   }

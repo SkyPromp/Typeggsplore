@@ -17,7 +17,8 @@ async function login() {
 	const params = new URLSearchParams({
 		response_type: "code",
 		client_id: "vxhdafuxz5ugltkw424lijffqc",
-		redirect_uri: "https://skypromp.github.io/Typeggsplore/auth/callback/",
+		// redirect_uri: "https://skypromp.github.io/Typeggsplore/auth/callback/",
+		redirect_uri: "http://localhost:8000/auth/callback/",
 		state: state,
 		code_challenge: challenge,
 		code_challenge_method: "S256",
