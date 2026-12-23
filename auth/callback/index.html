@@ -3,17 +3,24 @@
 		<script type="importmap">
 		{
 		    "imports": {
-			"chart.js/auto": "https://cdn.jsdelivr.net/npm/chart.js/auto/+esm"
+          "chart.js/auto": "https://cdn.jsdelivr.net/npm/chart.js/auto/+esm",
+          "nouislider": "https://cdn.jsdelivr.net/npm/nouislider/+esm"
 		    }
 		}
 		</script>
 		<link rel="stylesheet" href="../../stylesheet.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nouislider/dist/nouislider.min.css">
 	</head>
 	<body>
 		<h1>Typeggsplore</h1>
+    <p id="remainingQuotes"></p>
 		<div style="width: 1600px;">
       <canvas id="scatter"></canvas>
 		</div>
+    <div>
+      <div id="usersSlider"></div>
+      <p id="usersSliderRange"></p>
+    </div>
 		<script type="module" src="../../index.js"></script>
 	</body>
 </html>

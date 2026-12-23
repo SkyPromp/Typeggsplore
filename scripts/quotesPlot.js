@@ -1,4 +1,5 @@
 import Chart from "chart.js/auto";
+import noUiSlider from "nouislider";
 import { getQuotes } from "../services/quotes.js";
 import { cacheSet, cacheGet } from "../services/database.js";
 
@@ -120,6 +121,8 @@ export default async function quotesPlot() {
 
         chart.update();
     }
+
+    document.getElementById("remainingQuotes").innerText = `Quotes amount: ${chart.data.datasets[0].data.length + chart.data.datasets[1].data.length}`;
   }
 
   await getData();
@@ -130,10 +133,45 @@ export default async function quotesPlot() {
     chart.data.datasets[0].data = datapointsRanked.filter(pointsFilter);
     chart.data.datasets[1].data = datapointsUnranked.filter(pointsFilter);
 
+    document.getElementById("remainingQuotes").innerText = `Quotes amount: ${chart.data.datasets[0].data.length + chart.data.datasets[1].data.length}`;
+
     chart.update();
   }
 
-  applyFilter((point) => point._quote.language == "English");
+  const usersSliderElement = document.getElementById("usersSlider");
+
+  const maxUsers = Math.max(datapointsRanked.reduce((maximum, current) => Math.max(maximum, current._quote.uniqueUsers), 0), datapointsUnranked.reduce((maximum, current) => Math.max(maximum, current._quote.uniqueUsers), 0));
+
+  const usersSlider = noUiSlider.create(usersSliderElement, {
+    start: [0, maxUsers],
+    connect: true,
+    range: {
+      'min': 0,
+      'max': maxUsers
+    }
+  });
+
+  document.getElementById("usersSliderRange").innerText = `Users: ${0}-${maxUsers}`;
+
+  applyFilter(
+    (point) => point._quote.language == "English",
+    (point) => {
+      const [minUsers, maxUsers] = usersSlider.get(true);
+      return minUsers <= point._quote.uniqueUsers <= maxUsers;
+    }
+  );
+
+  usersSlider.on('change', (values) => {
+    const [minUsers, maxUsers] = values.map(Number);
+    document.getElementById("usersSliderRange").innerText = `Users: ${minUsers}-${maxUsers}`;
+
+    applyFilter(
+      (point) => point._quote.language == "English",
+      (point) => {
+        return minUsers <= point._quote.uniqueUsers && point._quote.uniqueUsers <= maxUsers;
+      }
+    );
+  });
 }
 
 // object example:
