@@ -1,5 +1,6 @@
 import Chart from "chart.js/auto";
 import { getQuotes } from "../services/quotes.js";
+import { cacheSet, cacheGet } from "../services/database.js";
 
 
 export default async function quotesPlot() {
@@ -7,15 +8,6 @@ export default async function quotesPlot() {
   const color_front = getComputedStyle(document.body).getPropertyValue('--front-color').trim();
   const color_red_dot = "#ff0000"
   const color_blue_dot = "#0000ff"
-
-  // const quotesGenerator = getQuotes();
-  //
-  // let quotes;
-  // while (!(quotes = await quotesGenerator.next()).done) {
-  //   console.log("Quotes")
-  //   console.log(quotes)
-  // }
-  //
 
   const data = {
     datasets: [
@@ -99,11 +91,86 @@ export default async function quotesPlot() {
   Chart.defaults.backgroundColor = color_background;
 
   const chart = new Chart(document.getElementById("scatter"), config);
+  let datapointsRanked = [];
+  let datapointsUnranked = [];
 
-  for await (const quotes of getQuotes()) {
-    chart.data.datasets[0].data.push(...quotes.filter(quote => quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote})));
-    chart.data.datasets[1].data.push(...quotes.filter(quote => !quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote})));
+  async function getData(){
+    datapointsRanked = await cacheGet('datapointsRanked');
+    datapointsUnranked = await cacheGet('datapointsUnranked');
+
+    if (!datapointsRanked && !datapointsUnranked) {
+      datapointsRanked = [];
+      datapointsUnranked = [];
+
+      for await (const quotes of getQuotes()) {
+        datapointsRanked = [...datapointsRanked, ...quotes.filter(quote => quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote}))];
+        datapointsUnranked = [...datapointsUnranked, ...quotes.filter(quote => !quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote}))];
+
+        chart.data.datasets[0].data.push(...quotes.filter(quote => quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote})));
+        chart.data.datasets[1].data.push(...quotes.filter(quote => !quote.ranked).map(quote => ({x: quote.text.length, y: quote.difficulty, _quote: quote})));
+
+        chart.update();
+      }
+
+      await cacheSet('datapointsRanked', datapointsRanked);
+      await cacheSet('datapointsUnranked', datapointsUnranked);
+    } else {
+        chart.data.datasets[0].data.push(datapointsRanked);
+        chart.data.datasets[1].data.push(datapointsUnranked);
+
+        chart.update();
+    }
+  }
+
+  await getData();
+
+  function applyFilter(...pointsFilters){
+    const pointsFilter = point => pointsFilters.every(filter => filter(point));
+
+    chart.data.datasets[0].data = datapointsRanked.filter(pointsFilter);
+    chart.data.datasets[1].data = datapointsUnranked.filter(pointsFilter);
 
     chart.update();
   }
+
+  applyFilter((point) => point._quote.language == "English");
 }
+
+// object example:
+// {
+//     "quoteId": "mplvmet_4764",
+//     "source": {
+//         "sourceId": "87up1jwtitc3j5x",
+//         "title": "El Túnel",
+//         "author": "Ernesto Sábato",
+//         "type": "Book",
+//         "thumbnailUrl": "https://api.typegg.io/api/files/sources/87up1jwtitc3j5x/el_tunel_ernesto_sabato_rbu1ci5g52.webp",
+//         "publicationYear": 1948
+//     },
+//     "entryId": 4,
+//     "text": "Miraba por la ventanilla, mientras el tren corría hacia Buenos Aires. Pasamos cerca de un rancho; una mujer, debajo del alero, miró el tren. Se me ocurrió un pensamiento estúpido: \"A esta mujer la veo por primera y última vez. No la volveré a ver en mi vida.\" Mi pensamiento flotaba como un corcho en un río desconocido. Siguió por un momento flotando cerca de esa mujer bajo el alero. ¿Qué me importaba esa mujer? Pero no podía dejar de pensar que había existido un instante para mí y que nunca más volvería a existir; desde mi punto de vista era como si ya se hubiera muerto: un pequeño retraso del tren, un llamado desde el interior del rancho, y esa mujer no habría existido nunca en mi vida.",
+//     "tags": [
+//         "Philosophy",
+//         "Mental Health"
+//     ],
+//     "language": "Spanish",
+//     "likes": 0,
+//     "races": 0,
+//     "attempts": 0,
+//     "uniqueUsers": 0,
+//     "playTime": 0,
+//     "explicit": false,
+//     "difficulty": 5.792019454662839,
+//     "complexity": 4.661904122107332,
+//     "length": 696,
+//     "submittedBy": "yyb9ei66tnn1950",
+//     "submittedByUsername": "Aleyhh",
+//     "ranked": true,
+//     "created": "2026-12-23T15:18:01.792Z",
+//     "formatting": {
+//         "indent": [
+//             0
+//         ]
+//     },
+//     "leaderboard": []
+// }

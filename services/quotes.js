@@ -14,13 +14,19 @@ export async function* getQuotes() {
   pagesAmount = data.totalPages;
 
   while (page <= pagesAmount) {
-    let uri = `https://api.typegg.io/v1/quotes?perPage=${perPage}&status=any&page=${page++}`;
+    uri = `https://api.typegg.io/v1/quotes?perPage=${perPage}&status=any&page=${page++}`;
     let promise;
 
     promise = fetch(uri).then(async response => {
-      if (!response.ok) throw new Error(`Response status: ${response.status}`);
+      if (!response.ok) {
+        console.error(`Response status: ${response.status}`)
+        return { promise, data: { quotes: [] } };
+      }
 
       return { promise, data: await response.json() };
+    }).catch(error => {
+        console.error(error);
+        return { promise, data: { quotes: [] } };
     });
 
     promises.add(promise);
